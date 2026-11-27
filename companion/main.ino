@@ -1,7 +1,7 @@
 #include <Wire.h>
 #include <U8g2lib.h>
-#include "images/1.xbm"
-#include "images/2.xbm"
+#include "images/TEST/1.xbm"
+#include "images/TEST/2.xbm"
 
 // T-Beam Supreme OLED I2C pins
 #define OLED_SDA 17
