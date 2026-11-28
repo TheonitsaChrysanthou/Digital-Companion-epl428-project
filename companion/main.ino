@@ -14,6 +14,7 @@
     images/HELLO  images/HOT  images/COLD  images/NORMAL  images/SLEEP
 
   **WARNING:Sleep and shake to wake up does not work for now, due to minimal time cannot fix
+  (the motion sensor QMI8658 is not available on my device)
 */
 
 #define XPOWERS_CHIP_AXP2101
