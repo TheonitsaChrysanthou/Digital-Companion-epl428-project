@@ -1,6 +1,5 @@
 /*
-  Digital Companion - LilyGO T-Beam Supreme  (sensor-only version)
-  ------------------------------------------------------------------
+  Digital Weather Companion - LilyGO T-Beam Supreme
   - Reads temperature / humidity / pressure from the on-board BME280
   - Logs a sample every 5 min into a data set in flash (/weather.csv)
   - Trains an ARIMA(p,1,q) model ON THE DEVICE from that data set
@@ -8,11 +7,13 @@
     the temperature 12 steps (= 60 min) ahead
   - Forecast -> HOT / COLD / NORMAL -> matching 2-frame XBM animation
   - HELLO animation at power-on until the first prediction is ready
-  - 5 min without motion -> SLEEP animation. Shake -> weather again.
+  - 5 min without motion -> SLEEP animation. Shake -> weather again. **
     Sampling / training / prediction continue while asleep.
 
   Folders expected next to this file (each with 1.xbm and 2.xbm):
     images/HELLO  images/HOT  images/COLD  images/NORMAL  images/SLEEP
+
+  **WARNING:Sleep and shake to wake up does not work for now, due to minimal time cannot fix
 */
 
 #define XPOWERS_CHIP_AXP2101
@@ -26,7 +27,7 @@
 #include "SensorQMI8658.hpp"
 #include "model.h"
 
-// ======================= USER SETTINGS =======================
+// USER SETTINGS
 const float HOT_C  = 30.0f;          // predicted temp >= HOT_C  -> HOT
 const float COLD_C = 12.0f;          // predicted temp <= COLD_C -> COLD
 const float TEMP_OFFSET_C = -1.5f;   // BME280 self-heating correction (calibrate!)
@@ -42,7 +43,6 @@ const int MIN_ROWS = 48;             // 4 h of data before ARIMA is used
 const float STILL_DELTA_G = 0.06f;   // change bigger than this = "moved"
 const float WAKE_DELTA_G  = 0.35f;   // spike counted as part of a shake
 const int   WAKE_HITS     = 3;       // spikes within 1 s needed to wake up
-// =============================================================
 
 #define OLED_SDA 17
 #define OLED_SCL 18
@@ -55,10 +55,8 @@ Adafruit_BME280 bme;
 SensorQMI8658 qmi;
 Preferences prefs;
 
-// ---------------------------------------------------------------
 //  XBM images (each file uses the same names, so wrap every one in
 //  a namespace and capture / remove the width + height macros)
-// ---------------------------------------------------------------
 #define CAPTURE(P) const uint8_t* bits = P##bits; const int w = P##width; const int h = P##height;
 
 namespace hello1  {
@@ -134,9 +132,7 @@ const Anim ANIM_COLD   = {{ cold1::bits,   cold2::bits   }};
 const Anim ANIM_NORMAL = {{ normal1::bits, normal2::bits }};
 const Anim ANIM_SLEEP  = {{ sleep1::bits,  sleep2::bits  }};
 
-// ---------------------------------------------------------------
 //  State
-// ---------------------------------------------------------------
 enum Screen   { SCR_HELLO, SCR_WEATHER, SCR_SLEEP };
 enum Category { CAT_NORMAL, CAT_HOT, CAT_COLD };
 
@@ -148,9 +144,7 @@ uint32_t lastFrameTime = 0, lastMotion = 0, lastSample = 0;
 uint16_t session = 0;
 float    curT = 20, curH = 50, curP = 1013, predictedNext = 20;
 
-// ---------------------------------------------------------------
 //  Display
-// ---------------------------------------------------------------
 void render() {
   const Anim* a = &ANIM_HELLO;
   if (screen == SCR_SLEEP) a = &ANIM_SLEEP;
@@ -169,9 +163,7 @@ void animTick() {                       // non-blocking frame timer
   render();
 }
 
-// ---------------------------------------------------------------
 //  Sensor
-// ---------------------------------------------------------------
 TwoWire* busWith(uint8_t addr) {
   TwoWire* buses[2] = {&Wire, &Wire1};
   for (auto b : buses) { b->beginTransmission(addr); if (b->endTransmission() == 0) return b; }
@@ -186,9 +178,7 @@ void readBME() {
   curP = bme.readPressure() / 100.0f;
 }
 
-// ---------------------------------------------------------------
 //  Data set: in-memory series (last MAXN samples) + CSV in flash
-// ---------------------------------------------------------------
 const int MAXN = 720;                    // 60 h of history used for training
 double   xs[MAXN];                       // temperature
 uint16_t ss[MAXN];                       // session (power-on) id of each sample
@@ -241,9 +231,7 @@ void loadDataset() {                     // keep the newest MAXN rows of old+cur
   Serial.printf("Data set: %d samples loaded\n", nx);
 }
 
-// ---------------------------------------------------------------
 //  ARIMA(p,1,q)  -  Hannan-Rissanen estimation, order picked by AIC
-// ---------------------------------------------------------------
 const int MAXK = 6, LONG_AR = 6, T0 = LONG_AR + 3;
 double zs[MAXN];    // differenced, mean-removed series (0 across a power-off gap)
 double es[MAXN];    // residuals of the long AR (step 1)
@@ -380,9 +368,7 @@ void trainAndPredict() {
   havePrediction = true;
 }
 
-// ---------------------------------------------------------------
 //  Motion
-// ---------------------------------------------------------------
 float px = 0, py = 0, pz = 1;
 uint32_t firstHit = 0, lastHitMs = 0; int hits = 0;
 
@@ -402,7 +388,6 @@ bool pollIMU(uint32_t now) {                     // true when the device was sha
   return false;
 }
 
-// ---------------------------------------------------------------
 // Type  dump  in the serial monitor (or run save_dataset.py) to print the data set
 void dumpDataset() {
   Serial.println("===BEGIN weather.csv===");
