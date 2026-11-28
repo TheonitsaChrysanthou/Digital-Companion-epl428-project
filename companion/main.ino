@@ -389,7 +389,7 @@ bool pollIMU(uint32_t now) {                     // true when the device was sha
   return false;
 }
 
-// Type  dump  in the serial monitor (or run save_dataset.py) to print the data set
+// Type  dump  in the serial monitor to print the data set
 void dumpDataset() {
   Serial.println("===BEGIN weather.csv===");
   Serial.println("session,temp_c,hum_pct,pres_hpa");
